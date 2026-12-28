@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android asks a spell checker only for the languages listed here: by default the one of the
+     keyboard. "mul" is for the user to pick by hand: it works whatever the keyboard says, also for
+     a language that was added as a file. -->
+<spell-checker xmlns:android="http://schemas.android.com/apk/res/android"
+    android:label="@string/app_name"
+    android:settingsActivity="sk.spell.harper.SettingsActivity">
+    <subtype android:label="@string/subtype_auto" android:subtypeLocale="mul" />
+    <subtype android:label="@string/subtype_sk" android:subtypeLocale="sk" />
+    <subtype android:label="@string/subtype_en" android:subtypeLocale="en" />
+    <subtype android:label="@string/subtype_de" android:subtypeLocale="de" />
+</spell-checker>

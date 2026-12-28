@@ -1,0 +1,3 @@
+[target.aarch64-linux-android]
+# 16 kB pages: required for new devices
+rustflags = ["-Clink-arg=-Wl,-z,max-page-size=16384"]

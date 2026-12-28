@@ -1,0 +1,42 @@
+[package]
+name = "harper-android"
+version = "0.1.0"
+edition = "2024"
+description = "Harper as Android's system spell checker: the native half of the app."
+license = "Apache-2.0"
+publish = false
+
+# Own workspace: a panic in Harper must become "no answer", not a crashed app, so the release
+# profile must not inherit `panic = "abort"`.
+[workspace]
+
+[lib]
+name = "harper_android"
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+# Harper with language plugins, the revision harper-sk's plugin is pinned to.
+harper-core = { git = "https://github.com/Dronakurl/harper", rev = "a0f9061dc46dec99b07d40f3bf76183ca695e1d1", default-features = false, features = ["concurrent"] }
+harper-plugin-api = { git = "https://github.com/Dronakurl/harper", rev = "a0f9061dc46dec99b07d40f3bf76183ca695e1d1", features = ["core"] }
+harper-plugin-host = { git = "https://github.com/Dronakurl/harper", rev = "a0f9061dc46dec99b07d40f3bf76183ca695e1d1" }
+fst = "0.4.7"
+jni = "0.21"
+serde = { version = "1.0.228", features = ["derive"] }
+serde_json = "1.0.150"
+unicode-normalization = "0.1.24"
+
+# For the list of English words, see build.rs.
+[build-dependencies]
+harper-core = { git = "https://github.com/Dronakurl/harper", rev = "a0f9061dc46dec99b07d40f3bf76183ca695e1d1", default-features = false, features = ["concurrent"] }
+fst = "0.4.7"
+
+[profile.release]
+opt-level = 3
+panic = "unwind"
+lto = "thin"
+# One unit: the result must not depend on the number of processors (F-Droid rebuilds it).
+codegen-units = 1
+strip = "symbols"
+
+[profile.test]
+opt-level = 2

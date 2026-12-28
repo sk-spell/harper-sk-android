@@ -1,0 +1,3 @@
+blanket 0.4.0 (https://github.com/althonos/blanket, MIT) with one change: the implementations are
+written in the order of the attribute. The original keeps them in a HashSet, so every build of
+harper-core came out in another order and no two APKs were the same. scripts/native.sh uses this copy.

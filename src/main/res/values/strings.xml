@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Harper SK</string>
+    <string name="subtype_auto">All languages (automatic)</string>
+    <string name="subtype_sk">Slovenčina</string>
+    <string name="subtype_en">English</string>
+    <string name="subtype_de">Deutsch</string>
+    <string name="status_on">Harper SK checks your texts.</string>
+    <string name="status_off">Harper SK is not switched on yet. In the system settings choose Harper SK as the spell checker, and “All languages (automatic)” as its language.</string>
+    <string name="open_system">Open system settings</string>
+    <string name="heading_language">Language of the texts</string>
+    <string name="language_auto">Recognize automatically</string>
+    <string name="heading_modules">Languages</string>
+    <string name="origin_builtin">built in</string>
+    <string name="origin_bundled">part of the app</string>
+    <string name="origin_user">added from a file</string>
+    <string name="add_module">Add a language (.wasm)</string>
+    <string name="remove">Remove</string>
+    <string name="loading">Loading the languages. The first time takes a while.</string>
+    <string name="added">Added: %1$s %2$s</string>
+    <string name="not_added">This file is not a Harper language: %1$s</string>
+    <string name="broken">The checker could not be started.</string>
+    <string name="heading_try">Try it</string>
+    <string name="try_hint">Write something with a mistake</string>
+    <string name="privacy">Everything is checked in the phone. The app has no access to the internet.</string>
+    <string name="heading_about">About</string>
+    <string name="about">Harper SK %1$s. An unofficial preview with Slovak, not published by the makers of Harper.</string>
+    <string name="licenses">Licences</string>
+    <string name="close">Close</string>
+</resources>

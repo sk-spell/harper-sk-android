@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="subtype_auto">Všetky jazyky (automaticky)</string>
+    <string name="status_on">Harper SK kontroluje tvoje texty.</string>
+    <string name="status_off">Harper SK ešte nie je zapnutý. V nastaveniach systému vyber Harper SK ako kontrolu pravopisu a ako jazyk „Všetky jazyky (automaticky)“.</string>
+    <string name="open_system">Otvoriť nastavenia systému</string>
+    <string name="heading_language">Jazyk textov</string>
+    <string name="language_auto">Rozpoznať automaticky</string>
+    <string name="heading_modules">Jazyky</string>
+    <string name="origin_builtin">zabudovaný</string>
+    <string name="origin_bundled">súčasť aplikácie</string>
+    <string name="origin_user">pridaný zo súboru</string>
+    <string name="add_module">Pridať jazyk (.wasm)</string>
+    <string name="remove">Odstrániť</string>
+    <string name="loading">Načítavam jazyky. Prvýkrát to chvíľu trvá.</string>
+    <string name="added">Pridané: %1$s %2$s</string>
+    <string name="not_added">Tento súbor nie je jazyk pre Harper: %1$s</string>
+    <string name="broken">Kontrolu sa nepodarilo spustiť.</string>
+    <string name="heading_try">Vyskúšaj</string>
+    <string name="try_hint">Napíš niečo s chybou</string>
+    <string name="privacy">Všetko sa kontroluje v telefóne. Aplikácia nemá prístup na internet.</string>
+    <string name="heading_about">O aplikácii</string>
+    <string name="about">Harper SK %1$s. Neoficiálna skúšobná verzia so slovenčinou, nevydávajú ju tvorcovia Harpera.</string>
+    <string name="licenses">Licencie</string>
+    <string name="close">Zavrieť</string>
+</resources>

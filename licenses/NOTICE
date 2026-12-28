@@ -1,0 +1,70 @@
+Harper SK for Android (unofficial)
+==================================
+
+This app is an unofficial spell checker service for Android built on Harper, with
+Slovak language support. It is not published or endorsed by Automattic; "Harper"
+is used here only to name the checker the app is built on.
+Copyright 2026 Branislav Klocok for the app's own code.
+
+
+Harper — Apache License 2.0
+---------------------------
+
+The checker is built from Harper <https://github.com/Automattic/harper>, with
+language plugin support from <https://github.com/Dronakurl/harper>, commit
+a0f9061dc46dec99b07d40f3bf76183ca695e1d1, unchanged.
+Full licence text: LICENSE-APACHE-2.0
+
+
+Slovak dictionary data — Mozilla Public License 2.0
+---------------------------------------------------
+
+The Slovak word list and its annotations, compiled into the Slovak language
+module (harper-sk.wasm), are generated from sk-spell/hunspell-sk
+<https://github.com/sk-spell/hunspell-sk>, the Slovak hunspell dictionary created
+and maintained by Zdenko Podobný and contributors, licensed under the Mozilla
+Public License 2.0. The generated data remain under MPL-2.0.
+Full licence text: LICENSE-MPL-2.0
+
+Source form of the module and its data (commit @@SK_COMMIT@@):
+  https://github.com/sk-spell/harper-sk
+
+
+Frequency lists used for selection — acknowledgement
+----------------------------------------------------
+
+Entry selection was filtered using the lemma frequency list of the
+prim-11.0-public-all corpus, Slovak National Corpus, Ľ. Štúr Institute of
+Linguistics, Slovak Academy of Sciences, v. v. i. <https://korpus.sk>, with
+the OpenSubtitles frequency list (hermitdave/FrequencyWords; content
+CC BY-SA 4.0, code MIT) as a secondary source.
+
+For the selection, those lists are a criterion only: every word in this
+package comes from hunspell-sk, and the lists themselves are not included.
+
+
+Frequency classes — Creative Commons Attribution-ShareAlike 4.0
+---------------------------------------------------------------
+
+The Slovak language module contains frequency classes for about 136,000 word
+forms, used to put common words first among spelling suggestions of the same
+kind. They are derived from the Slovak OpenSubtitles frequency list of
+hermitdave/FrequencyWords <https://github.com/hermitdave/FrequencyWords>
+(content/2018/sk/sk_full.txt), whose content is licensed under CC BY-SA 4.0
+<https://creativecommons.org/licenses/by-sa/4.0/>. The counts were reduced to
+rank classes and only forms contained in hunspell-sk were kept. The classes
+remain under CC BY-SA 4.0.
+Full licence text: LICENSE-CC-BY-SA-4.0
+
+Source form of the classes:
+  https://github.com/sk-spell/harper-sk    (data/frequency/classes.tsv)
+
+
+Other software
+--------------
+
+The Rust crates linked into the app, with their licence texts, are listed in
+THIRD-PARTY-LICENSES. The source of those under the Mozilla Public License 2.0
+is on <https://crates.io>, unchanged. The app also contains the Rust standard
+library (MIT or Apache License 2.0) and the Kotlin standard library
+<https://github.com/JetBrains/kotlin> (Apache License 2.0).

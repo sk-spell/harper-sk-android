@@ -1,0 +1,3 @@
+[submodule "harper-sk"]
+	path = harper-sk
+	url = https://github.com/sk-spell/harper-sk.git

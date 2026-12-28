@@ -1,3 +1,18 @@
+# Made by build.sh or Gradle
+/build/
+/.gradle/
+/.kotlin/
+/native/target/
+/src/main/jniLibs/
+/src/main/assets/
+# Never a key here
+*.p12
+*.jks
+*.keystore
+*.idsig
+# Written by scripts/third-party-licenses.py
+/licenses/THIRD-PARTY-LICENSES
+
 # Gradle files
 .gradle/
 build/
