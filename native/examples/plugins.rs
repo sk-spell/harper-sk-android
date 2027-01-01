@@ -23,8 +23,8 @@ fn main() {
         }
         let t = Instant::now();
         let c = checker.check(&text, "auto", "sk", None, &[], 5);
-        println!("  app: {} {:?} in {:?}", c.language, c.problems.iter().map(|p| p.start).collect::<Vec<_>>(), t.elapsed());
-        println!("  English does not know {}", harper_android::english_words::unknown(&text, &[]));
+        println!("  app: {} {:?} in {:?}", c.languages(), c.problems.iter().map(|p| p.start).collect::<Vec<_>>(), t.elapsed());
+        println!("  English: {:?}", harper_android::english_words::evidence(&text, &[]));
     }
     let own = || {
         let s = std::fs::read_to_string("/proc/self/smaps_rollup").unwrap();

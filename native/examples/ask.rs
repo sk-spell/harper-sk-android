@@ -15,10 +15,7 @@ fn main() {
         for l in sk.lint(&harper_plugin_api::LintRequest::plain(&*text)).unwrap() {
             println!("  plugin: {:?} {} {} {:?}", l.span, l.kind, l.rule, l.suggestions);
         }
-        let mut checked = checker.check(&text, "auto", &fallback, None, &[], 5);
-        if checked.language == "en" {
-            checked = checker.check_english(&text, &[], 5);
-        }
+        let checked = checker.check_here(&text, "auto", &fallback, None, &[], 5);
         let marked: Vec<String> = checked
             .problems
             .iter()
@@ -27,6 +24,6 @@ fn main() {
                 String::from_utf16_lossy(&units)
             })
             .collect();
-        println!("  app: {}, underlined {marked:?}", checked.language);
+        println!("  app: {}, underlined {marked:?}", checked.languages());
     }
 }

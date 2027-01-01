@@ -15,19 +15,20 @@ name = "harper_android"
 crate-type = ["cdylib", "rlib"]
 
 [dependencies]
-# Harper with language plugins, the revision harper-sk's plugin is pinned to.
-harper-core = { git = "https://github.com/Dronakurl/harper", rev = "a0f9061dc46dec99b07d40f3bf76183ca695e1d1", default-features = false, features = ["concurrent"] }
-harper-plugin-api = { git = "https://github.com/Dronakurl/harper", rev = "a0f9061dc46dec99b07d40f3bf76183ca695e1d1", features = ["core"] }
-harper-plugin-host = { git = "https://github.com/Dronakurl/harper", rev = "a0f9061dc46dec99b07d40f3bf76183ca695e1d1" }
+# Harper with language plugins and with the shared rules for the language of a text. The revision is the
+# one of feature/language-plugins with Dronakurl/harper#177, which tells a text in a language that is not
+# installed, and #179, which takes a short English sentence with a typo for English.
+harper-core = { git = "https://github.com/Dronakurl/harper", rev = "fa19d1d5043646ef8cce940eb9b7ed266e95497b", default-features = false, features = ["concurrent"] }
+harper-plugin-api = { git = "https://github.com/Dronakurl/harper", rev = "fa19d1d5043646ef8cce940eb9b7ed266e95497b", features = ["core"] }
+harper-plugin-host = { git = "https://github.com/Dronakurl/harper", rev = "fa19d1d5043646ef8cce940eb9b7ed266e95497b" }
 fst = "0.4.7"
 jni = "0.21"
 serde = { version = "1.0.228", features = ["derive"] }
 serde_json = "1.0.150"
-unicode-normalization = "0.1.24"
 
 # For the list of English words, see build.rs.
 [build-dependencies]
-harper-core = { git = "https://github.com/Dronakurl/harper", rev = "a0f9061dc46dec99b07d40f3bf76183ca695e1d1", default-features = false, features = ["concurrent"] }
+harper-core = { git = "https://github.com/Dronakurl/harper", rev = "fa19d1d5043646ef8cce940eb9b7ed266e95497b", default-features = false, features = ["concurrent"] }
 fst = "0.4.7"
 
 [profile.release]

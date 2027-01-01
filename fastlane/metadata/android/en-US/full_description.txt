@@ -1,6 +1,8 @@
 Harper SK is a spell checker service. Once you choose it in the system settings, it underlines mistakes in the apps that use the system spell checker, with any keyboard. Tap an underlined word to see the corrections.
 
-It finds typos and grammar mistakes, including missing commas in Slovak. Slovak and English are included and the language is recognized by itself, or you can choose it. Other languages can be added from a file with a Harper language plugin (.wasm). Words from the personal dictionary of the phone are accepted.
+You do not have to switch languages: it recognizes the language of each sentence by itself. You can also choose one language.
+
+It finds typos and grammar mistakes. It checks English and, with language modules for Harper (.wasm files), other languages. This is a special build for Slovak users: the Slovak module is already inside and also finds missing commas. A longer text in a language that is not installed is not underlined. Words from the personal dictionary of the phone are accepted.
 
 Everything is checked in the phone. The app has no permission to use the internet.
 
@@ -9,8 +11,8 @@ To switch it on, open the app and press "Open system settings". Choose Harper SK
 These things are good to know before you install it:
 
 * Apps that do not use the system spell checker show nothing. In Firefox nothing is underlined in web pages.
-* The first start takes 10 to 20 seconds.
-* It uses up to about 140 MB of memory and about 180 MB more while checking English.
+* The first start takes about 10 seconds.
+* It uses up to about 130 MB of memory and about 135 MB more while checking English.
 * Word suggestions above the keys come from your keyboard. If the keyboard also replaces words by itself, switch that off, otherwise Harper SK sees only the replaced text.
 * The phone must have a 64-bit ARM processor.
 

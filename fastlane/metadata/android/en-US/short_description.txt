@@ -1,1 +1,1 @@
-Underlines Slovak and English spelling and grammar mistakes in your apps
+Detects the language and underlines mistakes: English, Slovak, more by modules

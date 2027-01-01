@@ -1,6 +1,7 @@
 package sk.spell.harper
 
 import android.content.Context
+import android.content.SharedPreferences
 import android.net.Uri
 import android.os.Handler
 import android.os.LocaleList
@@ -18,7 +19,7 @@ internal object Engine {
     /** How long a language other than [home] stays in memory unused. */
     const val KEEP_MS = 2 * 60 * 1000
     private const val TAG = "Harper"
-    private const val BUNDLED = "harper-sk.wasm"
+    private const val RECOGNIZED = "recognized"
 
     data class Language(val id: String, val name: String, val version: String, val origin: String)
 
@@ -35,9 +36,15 @@ internal object Engine {
 
     private fun userDir(context: Context) = File(context.filesDir, "plugins")
 
+    private fun isModule(file: String) = file.startsWith("harper-") && file.endsWith(".wasm")
+
+    /** The languages of the modules in [dir]. */
+    private fun modules(dir: File): List<String> =
+        dir.list().orEmpty().filter(::isModule).map { it.removePrefix("harper-").removeSuffix(".wasm") }.sorted()
+
     private fun settings(context: Context) = context.getSharedPreferences("settings", Context.MODE_PRIVATE)
 
-    /** Unpacks the bundled language once per installed version and starts the native half. Slow the first time. */
+    /** Unpacks the bundled languages once per installed version and starts the native half. Slow the first time. */
     @Synchronized
     fun start(context: Context): Boolean {
         ready?.let { return it }
@@ -61,16 +68,27 @@ internal object Engine {
         return started
     }
 
+    /** Whatever `harper-<language>.wasm` the app was packed with, which may be none. */
     private fun unpackBundled(context: Context) {
         val stamp = context.packageManager.getPackageInfo(context.packageName, 0).lastUpdateTime
-        val target = File(bundledDir(context), BUNDLED)
-        if (target.exists() && settings(context).getLong("unpacked", 0) == stamp) return
-        bundledDir(context).mkdirs()
-        val part = File(bundledDir(context), "$BUNDLED.part")
-        context.assets.open(BUNDLED).use { from -> part.outputStream().use { from.copyTo(it) } }
-        check(part.renameTo(target))
-        settings(context).edit().putLong("unpacked", stamp).commit()
+        val packed = context.assets.list("").orEmpty().filter(::isModule)
+        val dir = bundledDir(context)
+        if (settings(context).getLong("unpacked", 0) == stamp && packed.all { File(dir, it).exists() }) return
+        dir.mkdirs()
+        for (name in packed) {
+            val part = File(dir, "$name.part")
+            context.assets.open(name).use { from -> part.outputStream().use { from.copyTo(it) } }
+            check(part.renameTo(File(dir, name)))
+        }
+        dir.listFiles().orEmpty().filter { it.name !in packed }.forEach { it.delete() }
+        val edit = settings(context).edit().putLong("unpacked", stamp)
+        // The language chosen in the settings may have been in the previous version only.
+        if (language(context) !in installed(context) + AUTO) edit.putString("language", AUTO)
+        edit.commit()
     }
+
+    private fun installed(context: Context): Set<String> =
+        setOf("en") + modules(bundledDir(context)) + modules(userDir(context))
 
     fun language(context: Context): String = settings(context).getString("language", AUTO) ?: AUTO
 
@@ -79,15 +97,12 @@ internal object Engine {
         EnglishProcess.planLetGo()
     }
 
-    /** The language of a text too short to tell: the keyboard's, the phone's, else Slovak. */
+    /** The language of a text too short to tell: the keyboard's, the phone's, else the bundled one or English. */
     fun fallback(context: Context, sessionLocale: String?): String {
-        val known = setOf("en") + listOf(bundledDir(context), userDir(context))
-            .flatMap { it.list()?.toList() ?: emptyList() }
-            .filter { it.startsWith("harper-") && it.endsWith(".wasm") }
-            .map { it.removePrefix("harper-").removeSuffix(".wasm") }
+        val known = installed(context)
         val phone = LocaleList.getDefault()
         val wanted = listOf(sessionLocale?.take(2)) + List(phone.size()) { phone[it].language }
-        return wanted.firstOrNull { it in known } ?: "sk"
+        return wanted.firstOrNull { it in known } ?: modules(bundledDir(context)).firstOrNull() ?: "en"
     }
 
     /**
@@ -113,7 +128,31 @@ internal object Engine {
         }, KEEP_MS.toLong())
     }
 
-    /** The language used and the problems found, or null when the checker failed. */
+    /** The languages last recognized in a text, for the settings screen. The text itself is never kept. */
+    fun recognized(context: Context): List<String> =
+        settings(context).getString(RECOGNIZED, null)?.split(" ") ?: emptyList()
+
+    private fun remember(context: Context, languages: List<String>) {
+        val now = languages.joinToString(" ")
+        val settings = settings(context)
+        if (settings.getString(RECOGNIZED, null) != now) settings.edit().putString(RECOGNIZED, now).apply()
+    }
+
+    /** Calls [changed] on the main thread until the result is unregistered. Android holds it only weakly. */
+    fun onRecognized(context: Context, changed: () -> Unit): SharedPreferences.OnSharedPreferenceChangeListener {
+        val listener = SharedPreferences.OnSharedPreferenceChangeListener { _, key -> if (key == RECOGNIZED) changed() }
+        settings(context).registerOnSharedPreferenceChangeListener(listener)
+        return listener
+    }
+
+    fun unregister(context: Context, listener: SharedPreferences.OnSharedPreferenceChangeListener) =
+        settings(context).unregisterOnSharedPreferenceChangeListener(listener)
+
+    /**
+     * The language the text ends in (null for a text without words, or in a language that is not
+     * installed) and the problems found, or null when the checker failed. English sentences are
+     * checked in their own process, the others here; those in a missing language nowhere.
+     */
     fun check(
         context: Context,
         text: String,
@@ -122,23 +161,33 @@ internal object Engine {
         previous: String?,
         userWords: String,
         limit: Int,
-    ): Pair<String, List<Problem>>? {
+    ): Pair<String?, List<Problem>>? {
         val answer = HarperNative.check(text, configured, fallback, previous, userWords, limit) ?: return null
         planLetGo(context)
-        var json = JSONObject(answer)
-        if (json.getString("language") == "en") {
-            json = JSONObject(EnglishProcess.check(context, text, userWords, limit) ?: return null)
+        val json = JSONObject(answer)
+        val found = problems(json.getJSONArray("problems"), 0).toMutableList()
+        val stretches = json.getJSONArray("stretches")
+        val known = List(stretches.length()) { stretches.getJSONObject(it) }.filterNot { it.getBoolean("unexplained") }
+        val languages = known.map { stretch ->
+            val language = stretch.getString("language")
+            if (language == "en") {
+                val start = stretch.getInt("start")
+                val part = text.substring(start, start + stretch.getInt("length"))
+                EnglishProcess.check(context, part, userWords, limit)?.let { found += problems(JSONArray(it), start) }
+            }
+            language
         }
-        return json.getString("language") to problems(json)
+        if (configured == AUTO && languages.isNotEmpty()) remember(context, languages.distinct())
+        return languages.lastOrNull() to found.sortedBy { it.start }
     }
 
-    private fun problems(json: JSONObject): List<Problem> {
-        val problems = json.getJSONArray("problems")
-        return List(problems.length()) { i ->
-            val p = problems.getJSONObject(i)
-            val r = p.getJSONArray("replacements")
-            Problem(p.getInt("start"), p.getInt("length"), p.getBoolean("spelling"), List(r.length()) { r.getString(it) })
-        }
+    /** [offset] is where the checked piece begins in the text. */
+    private fun problems(json: JSONArray, offset: Int): List<Problem> = List(json.length()) { i ->
+        val p = json.getJSONObject(i)
+        val r = p.getJSONArray("replacements")
+        Problem(
+            offset + p.getInt("start"), p.getInt("length"), p.getBoolean("spelling"), List(r.length()) { r.getString(it) },
+        )
     }
 
     private fun language(json: JSONObject) =
@@ -171,6 +220,7 @@ internal object Engine {
 
     fun remove(context: Context, id: String) {
         File(userDir(context), "harper-$id.wasm").delete()
-        if (language(context) == id && id != "sk") setLanguage(context, AUTO)
+        // A bundled module of the same language is used again.
+        if (language(context) !in installed(context) + AUTO) setLanguage(context, AUTO)
     }
 }

@@ -1,0 +1,1 @@
+Harper 3.5.0 and Slovak module 0.6.0 with the full word list and new rules. The language is recognised sentence by sentence. Text in a language that is not installed is not underlined. Short English messages such as "Thanks!" are no longer underlined on a Slovak phone.

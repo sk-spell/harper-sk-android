@@ -4,7 +4,7 @@
 /.kotlin/
 /native/target/
 /src/main/jniLibs/
-/src/main/assets/
+/src/*/assets/
 # Never a key here
 *.p12
 *.jks

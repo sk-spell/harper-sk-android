@@ -8,7 +8,7 @@ internal object HarperNative {
 
     @JvmStatic external fun init(bundled: String, user: String, cache: String): Boolean
 
-    /** English is not checked here: when the answer says `en`, ask [checkEnglish] in its own process. */
+    /** English is not checked here: for the stretches that are `en`, ask [checkEnglish] in its own process. */
     @JvmStatic external fun check(
         text: String,
         configured: String,

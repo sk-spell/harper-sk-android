@@ -3,6 +3,7 @@ package sk.spell.harper
 import android.app.Activity
 import android.content.ComponentName
 import android.content.Intent
+import android.content.SharedPreferences
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
@@ -28,6 +29,9 @@ import kotlin.concurrent.thread
 class SettingsActivity : Activity() {
     private lateinit var status: TextView
     private lateinit var languages: RadioGroup
+    private lateinit var recognized: TextView
+    private var names = emptyMap<String, String>()
+    private var listener: SharedPreferences.OnSharedPreferenceChangeListener? = null
     private lateinit var modules: LinearLayout
     private lateinit var add: Button
 
@@ -45,6 +49,7 @@ class SettingsActivity : Activity() {
         super.onCreate(state)
         status = text("")
         languages = RadioGroup(this)
+        recognized = text("", 14f)
         modules = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         add = Button(this).apply {
             setText(R.string.add_module)
@@ -72,12 +77,13 @@ class SettingsActivity : Activity() {
             }, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
             addView(heading(R.string.heading_language))
             addView(languages)
+            addView(recognized)
             addView(heading(R.string.heading_modules))
             addView(modules)
             addView(add)
             addView(heading(R.string.heading_about))
             val version = packageManager.getPackageInfo(packageName, 0).versionName
-            addView(text(getString(R.string.about, version), 14f))
+            addView(text(getString(R.string.about, getString(R.string.app_name), version), 14f))
             addView(text(getString(R.string.privacy), 14f))
             addView(Button(context).apply {
                 setText(R.string.licenses)
@@ -100,7 +106,23 @@ class SettingsActivity : Activity() {
 
     override fun onResume() {
         super.onResume()
-        status.setText(if (isOn()) R.string.status_on else R.string.status_off)
+        status.text = getString(if (isOn()) R.string.status_on else R.string.status_off, getString(R.string.app_name))
+        listener = Engine.onRecognized(applicationContext) { showRecognized() }
+        showRecognized()
+    }
+
+    override fun onPause() {
+        super.onPause()
+        listener?.let { Engine.unregister(applicationContext, it) }
+        listener = null
+    }
+
+    /** Which language the last text was taken for, from whatever app it came; only if Harper is to tell. */
+    private fun showRecognized() {
+        val last = Engine.recognized(applicationContext)
+        val known = names.isNotEmpty() && last.isNotEmpty() && Engine.language(applicationContext) == Engine.AUTO
+        recognized.visibility = if (known) View.VISIBLE else View.GONE
+        recognized.text = getString(R.string.recognized, last.joinToString(", ") { names[it] ?: it })
     }
 
     private fun isOn(): Boolean {
@@ -171,7 +193,10 @@ class SettingsActivity : Activity() {
         }
         languages.setOnCheckedChangeListener { group, viewId ->
             group.findViewById<View>(viewId)?.let { Engine.setLanguage(applicationContext, it.tag as String) }
+            showRecognized()
         }
+        names = found.associate { it.id to it.name }
+        showRecognized()
     }
 
     @Deprecated("The replacement needs AndroidX")

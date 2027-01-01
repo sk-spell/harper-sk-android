@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Only what works without a module. A subtype for a language that is not installed would only
+     make Android send texts that cannot be checked. "mul" is for the user
+     to pick by hand once a language is added: it works whatever the keyboard says. -->
+<spell-checker xmlns:android="http://schemas.android.com/apk/res/android"
+    android:label="@string/app_name"
+    android:settingsActivity="sk.spell.harper.SettingsActivity">
+    <subtype android:label="@string/subtype_auto" android:subtypeLocale="mul" />
+    <subtype android:label="@string/subtype_en" android:subtypeLocale="en" />
+</spell-checker>

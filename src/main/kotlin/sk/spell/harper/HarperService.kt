@@ -84,7 +84,7 @@ class HarperService : SpellCheckerService() {
                 applicationContext, text, Engine.language(applicationContext), Engine.fallback(applicationContext, locale),
                 previous, words(), limit,
             ) ?: return emptyList()
-            previous = language
+            previous = language ?: previous
             return problems
         }
 

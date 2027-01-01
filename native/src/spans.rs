@@ -15,8 +15,20 @@ pub struct Problem {
     pub replacements: Vec<String>,
 }
 
-pub fn is_spelling(lint: &PluginLint) -> bool {
+fn is_spelling(lint: &PluginLint) -> bool {
     matches!(lint.kind.as_str(), "Spelling" | "Typo")
+}
+
+/// Where each character of `text` begins in UTF-16 units, and where the text ends.
+pub fn utf16_offsets(text: &[char]) -> Vec<usize> {
+    let mut offsets = Vec::with_capacity(text.len() + 1);
+    let mut units = 0;
+    for c in text {
+        offsets.push(units);
+        units += c.len_utf16();
+    }
+    offsets.push(units);
+    offsets
 }
 
 /// The word (run of non-blank characters) that ends at or before `at`, on the same line.
@@ -77,13 +89,7 @@ fn replaced(marked: &[char], suggestion: &PluginSuggestion) -> String {
 /// two menus; the lint Harper ranks higher stays). At most `limit` replacements each.
 pub fn problems(text: &str, lints: &[PluginLint], limit: usize) -> Vec<Problem> {
     let chars: Vec<char> = text.chars().collect();
-    let mut utf16 = Vec::with_capacity(chars.len() + 1);
-    let mut units = 0;
-    for c in &chars {
-        utf16.push(units);
-        units += c.len_utf16();
-    }
-    utf16.push(units);
+    let utf16 = utf16_offsets(&chars);
 
     let mut ranked: Vec<&PluginLint> = lints.iter().collect();
     ranked.sort_by_key(|l| l.priority);

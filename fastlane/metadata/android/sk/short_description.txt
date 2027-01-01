@@ -1,1 +1,1 @@
-Podčiarkuje slovenské a anglické preklepy a gramatické chyby v aplikáciách
+Sám rozpozná jazyk a podčiarkne chyby: angličtina, slovenčina, cez moduly aj iné

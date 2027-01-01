@@ -6,17 +6,16 @@
 //! bundled plugins to, and the one the user adds files to; a user's file wins over a bundled one
 //! of the same language, so a newer module does not need a new app.
 
-pub mod auto;
 pub mod english_words;
 mod jni_api;
 mod spans;
 
-use std::cell::RefCell;
 use std::collections::{BTreeMap, HashMap};
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, MutexGuard};
 use std::time::{Duration, Instant, SystemTime};
 
+use harper_core::language_choice::{Detected, ENGLISH, Evidence, Languages, Run, languages_of};
 use harper_core::linting::{Lint, LintGroup};
 use harper_core::parsers::PlainEnglish;
 use harper_core::spell::{FstDictionary, MergedDictionary, MutableDictionary};
@@ -25,7 +24,7 @@ use harper_plugin_api::{LintRequest, PluginLint, lint_to_plugin};
 use harper_plugin_host::{LoadedPlugin, PluginHost};
 use serde::Serialize;
 
-use auto::{Known, MIN_CONFIDENCE, word_count};
+use spans::utf16_offsets;
 pub use spans::{Problem, problems};
 
 fn lock<T>(m: &Mutex<T>) -> MutexGuard<'_, T> {
@@ -42,12 +41,34 @@ pub struct Language {
     pub origin: &'static str,
 }
 
+/// A stretch of a text in one language, in UTF-16 units.
+#[derive(Debug, Clone, Serialize, PartialEq)]
+pub struct Stretch {
+    pub start: usize,
+    pub length: usize,
+    pub language: String,
+    /// The text is in a language that is not installed; `language` is only the best guess.
+    pub unexplained: bool,
+}
+
 /// The answer for one text.
 #[derive(Debug, Clone, Serialize)]
 pub struct Checked {
-    pub language: String,
-    /// Always empty for English: those come from [`Checker::check_english`].
+    /// The languages of the text, in its order. Empty for a text without words.
+    pub stretches: Vec<Stretch>,
+    /// None from the English stretches: those come from [`Checker::check_english`]. None at all
+    /// from the unexplained ones: nearly every word would be marked, and Android has no quieter
+    /// way to say that a language is missing.
     pub problems: Vec<Problem>,
+}
+
+impl Checked {
+    /// The languages of the text, in its order: "sk", or "sk en sk"; "?" where none is installed.
+    pub fn languages(&self) -> String {
+        let all: Vec<&str> =
+            self.stretches.iter().map(|s| if s.unexplained { "?" } else { s.language.as_str() }).collect();
+        all.join(" ")
+    }
 }
 
 struct English {
@@ -222,20 +243,13 @@ impl Checker {
         all
     }
 
-    /// The plugin language `text` is most likely in. Asked without the share of English words.
-    fn detect(&self, text: &str) -> Option<String> {
-        self.files()
-            .into_keys()
-            .filter_map(|id| {
-                let sure = self.plugin(&id)?.detect_with_ratio(text, None).ok()??;
-                (sure >= MIN_CONFIDENCE).then_some((id, sure))
-            })
-            .max_by(|a, b| a.1.total_cmp(&b.1))
-            .map(|(id, _)| id)
+    /// Notes that `language` needs its dictionary now, see [`Checker::let_go`].
+    fn uses(&self, language: &str) {
+        lock(&self.used).insert(language.to_owned(), Instant::now());
     }
 
     fn lint_in(&self, language: &str, text: &str, user_words: &[String]) -> Option<Vec<PluginLint>> {
-        lock(&self.used).insert(language.to_owned(), Instant::now());
+        self.uses(language);
         let mut request = LintRequest::plain(text);
         if !user_words.is_empty() {
             request.user_words = Some(user_words.to_vec());
@@ -243,14 +257,14 @@ impl Checker {
         self.plugin(language)?.lint(&request).ok()
     }
 
-    /// Checks `text`, unless it is English: English takes more memory than everything else
-    /// together and cannot be unloaded, so the app keeps it in a process of its own and asks
-    /// [`Checker::check_english`] there when the answer says `en`.
+    /// Checks the parts of `text` that are not English: English takes more memory than everything
+    /// else together and cannot be unloaded, so the app keeps it in a process of its own and asks
+    /// [`Checker::check_english`] there about the stretches the answer calls `en`.
     ///
-    /// `configured` is `auto` or a language id. For `auto`, the plugin that recognizes the text
-    /// decides. Most messages are too short for that; then the words decide: the first language
-    /// that knows them, out of `previous` (the language of the field so far), `fallback` (the
-    /// one of the keyboard or the phone) and English.
+    /// `configured` is `auto` or a language id. For `auto`, the rules every Harper shares decide,
+    /// sentence by sentence (`harper_core::language_choice`). `previous` is the language of the
+    /// text field so far, `fallback` the one of the keyboard or the phone. A language the user
+    /// chose is used for whatever they write, except for text no installed language explains.
     pub fn check(
         &self,
         text: &str,
@@ -260,52 +274,128 @@ impl Checker {
         user_words: &[String],
         limit: usize,
     ) -> Checked {
-        let answer = |language: &str, lints: Vec<PluginLint>| Checked {
-            language: language.to_owned(),
-            problems: problems(text, &lints, limit),
+        let chars: Vec<char> = text.chars().collect();
+        let auto = configured == "auto";
+        let mut asked = Asked { checker: self, user_words, detects: auto };
+        let runs: Vec<Run> = if auto {
+            languages_of(text, fallback, previous, &mut asked)
+        } else {
+            in_one_language(languages_of(text, configured, None, &mut asked), configured, chars.len())
         };
-        let lint = |language: &str| self.lint_in(language, text, user_words);
-        if configured != "auto" {
-            return match configured {
-                "en" => answer("en", Vec::new()),
-                id => answer(id, lint(id).unwrap_or_default()),
-            };
+        let mut lints = Vec::new();
+        for run in runs.iter().filter(|run| !run.unexplained && run.language != ENGLISH) {
+            let part: String = chars[run.start..run.end].iter().collect();
+            for mut lint in self.lint_in(&run.language, &part, user_words).unwrap_or_default() {
+                lint.span = (lint.span.0 + run.start, lint.span.1 + run.start);
+                lints.push(lint);
+            }
         }
-        // Asked more than once about the same language.
-        let checked: RefCell<HashMap<String, Option<Vec<PluginLint>>>> = RefCell::default();
-        let known = |id: &str| {
-            let mut checked = checked.borrow_mut();
-            let lints = checked.entry(id.to_owned()).or_insert_with(|| lint(id));
-            lints.as_deref().map(|lints| Known {
-                unknown: lints.iter().filter(|l| spans::is_spelling(l)).count(),
-                only_accents: auto::only_accents_missing(text, lints),
-            })
-        };
-        let plugins: Vec<String> = self.files().into_keys().collect();
-        let language = auto::choose(
-            word_count(text),
-            fallback,
-            previous,
-            &plugins,
-            self.detect(text).as_deref(),
-            english_words::unknown(text, user_words),
-            known,
-        );
-        let lints = checked.take().remove(&language).flatten().unwrap_or_default();
-        answer(&language, lints)
+        let units = utf16_offsets(&chars);
+        Checked {
+            stretches: runs
+                .into_iter()
+                .map(|run| Stretch {
+                    start: units[run.start],
+                    length: units[run.end] - units[run.start],
+                    language: run.language,
+                    unexplained: run.unexplained,
+                })
+                .collect(),
+            problems: problems(text, &lints, limit),
+        }
+    }
+
+    /// Both halves in one process, put together as `Engine.kt` does it. For the tests and the
+    /// examples; a phone has not the memory for it.
+    pub fn check_here(
+        &self,
+        text: &str,
+        configured: &str,
+        fallback: &str,
+        previous: Option<&str>,
+        user_words: &[String],
+        limit: usize,
+    ) -> Checked {
+        let mut checked = self.check(text, configured, fallback, previous, user_words, limit);
+        let units: Vec<u16> = text.encode_utf16().collect();
+        for stretch in checked.stretches.iter().filter(|s| s.language == ENGLISH && !s.unexplained) {
+            let part = &units[stretch.start..stretch.start + stretch.length];
+            for mut p in self.check_english(&String::from_utf16_lossy(part), user_words, limit) {
+                p.start += stretch.start;
+                checked.problems.push(p);
+            }
+        }
+        checked.problems.sort_by_key(|p| p.start);
+        checked
     }
 
     /// Checks `text` as English.
-    pub fn check_english(&self, text: &str, user_words: &[String], limit: usize) -> Checked {
+    pub fn check_english(&self, text: &str, user_words: &[String], limit: usize) -> Vec<Problem> {
         let mut english = lock(&self.english);
         if english.as_ref().is_none_or(|e| e.user_words != user_words) {
             *english = Some(English::new(user_words));
         }
         let lints = english.as_mut().map(|e| e.lint(text)).unwrap_or_default();
-        Checked {
-            language: "en".into(),
-            problems: problems(text, &lints, limit),
+        problems(text, &lints, limit)
+    }
+}
+
+/// `runs` of a text of `length` characters, with everything an installed language explains in
+/// `language`.
+fn in_one_language(runs: Vec<Run>, language: &str, length: usize) -> Vec<Run> {
+    let mut out: Vec<Run> = Vec::new();
+    for run in runs {
+        match out.last_mut() {
+            Some(last) if last.unexplained == run.unexplained => last.end = run.end,
+            _ => out.push(Run { language: language.to_owned(), ..run }),
         }
+    }
+    if out.is_empty() {
+        // A text without words can still have something to correct.
+        out.push(Run { start: 0, end: length, language: language.to_owned(), unexplained: false });
+    }
+    out
+}
+
+/// What the shared rules ask about one text.
+struct Asked<'a> {
+    checker: &'a Checker,
+    user_words: &'a [String],
+    /// Whether the plugins are asked if the text is in their language, which loads all of them.
+    /// Where the language is chosen, it comes first anyway, and the others are only asked about
+    /// a text that neither it nor English explains.
+    detects: bool,
+}
+
+impl Languages for Asked<'_> {
+    fn detect(&mut self, text: &str) -> Vec<Detected> {
+        if !self.detects {
+            return Vec::new();
+        }
+        self.checker
+            .files()
+            .into_keys()
+            .filter_map(|language| {
+                let plugin = self.checker.plugin(&language)?;
+                let confidence = plugin.detect_with_ratio(text, None).ok()??;
+                Some(Detected { language, confidence })
+            })
+            .collect()
+    }
+
+    fn evidence(&mut self, language: &str, text: &str) -> Option<Evidence> {
+        let plugin = self.checker.plugin(language)?;
+        self.checker.uses(language);
+        let user_words = (!self.user_words.is_empty()).then_some(self.user_words);
+        Some(Evidence::from(&plugin.unknown_words(text, user_words).ok()?))
+    }
+
+    fn english(&mut self, text: &str) -> Evidence {
+        english_words::evidence(text, self.user_words)
+    }
+
+    fn installed(&mut self) -> Vec<String> {
+        self.checker.files().into_keys().collect()
     }
 }
 

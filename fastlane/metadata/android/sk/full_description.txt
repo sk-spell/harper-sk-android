@@ -1,6 +1,8 @@
 Harper SK je kontrola pravopisu pre celý telefón. Keď ju vyberieš v nastaveniach systému, podčiarkuje chyby v aplikáciách, ktoré používajú systémovú kontrolu pravopisu, s ľubovoľnou klávesnicou. Opravy sa ukážu po ťuknutí na podčiarknuté slovo.
 
-Nájde preklepy aj gramatické chyby vrátane chýbajúcich čiarok. Slovenčina a angličtina sú súčasťou aplikácie a jazyk sa rozpozná sám, alebo si ho vyberieš. Ďalšie jazyky sa dajú pridať zo súboru s jazykovým modulom pre Harper (.wasm). Slová z osobného slovníka telefónu platia za správne.
+Jazyky nemusíš prepínať: jazyk každej vety rozpozná sama. Môžeš si vybrať aj jeden jazyk.
+
+Nájde preklepy aj gramatické chyby. Kontroluje angličtinu a cez jazykové moduly pre Harper (súbory .wasm) aj ďalšie jazyky. Toto je špeciálna zostava pre slovenských používateľov: slovenský modul je už v nej a nájde aj chýbajúce čiarky. Dlhší text v jazyku, ktorý v aplikácii nie je, sa nepodčiarkuje. Slová z osobného slovníka telefónu platia za správne.
 
 Všetko sa kontroluje v telefóne. Aplikácia nemá právo používať internet.
 
@@ -9,8 +11,8 @@ Zapneš ju tak, že aplikáciu otvoríš a stlačíš „Otvoriť nastavenia sys
 Pred inštaláciou je dobré vedieť:
 
 * Aplikácie, ktoré systémovú kontrolu pravopisu nepoužívajú, neukážu nič. Vo Firefoxe sa na webových stránkach nepodčiarkuje.
-* Prvé spustenie trvá 10 až 20 sekúnd.
-* Aplikácia zaberá do 140 MB pamäte a pri kontrole angličtiny asi o 180 MB viac.
+* Prvé spustenie trvá asi 10 sekúnd.
+* Aplikácia zaberá do 130 MB pamäte a pri kontrole angličtiny asi o 135 MB viac.
 * Návrhy slov nad klávesmi dáva klávesnica. Ak klávesnica slová aj sama prepisuje, vypni to, inak Harper SK vidí už len prepísaný text.
 * Telefón musí mať 64-bitový procesor ARM.
 

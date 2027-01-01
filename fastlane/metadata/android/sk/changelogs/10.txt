@@ -1,0 +1,1 @@
+Harper 3.5.0 a slovenský modul 0.6.0 s celým zoznamom slov a novými pravidlami. Jazyk sa rozpoznáva po vetách. Text v jazyku, ktorý nie je nainštalovaný, sa nepodčiarkuje. Krátke anglické správy ako „Thanks!“ sa na slovenskom telefóne už nepodčiarkujú.
